@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Tracker - Трекер задач</title>
+    <style>
+        :root {
+            --bg-primary: #1a1a1a;
+            --bg-secondary: #2d2d2d;
+            --bg-tertiary: #3a3a3a;
+            --text-primary: #e0e0e0;
+            --text-secondary: #a0a0a0;
+            --border-color: #404040;
+            --accent: #6b6b6b;
+            --accent-hover: #808080;
+
+            --overdue: #4a1515;
+            --overdue-text: #ff6b6b;
+            --critical: #4a2d15;
+            --critical-text: #ff9f43;
+            --warning: #4a4a15;
+            --warning-text: #ffd700;
+            --today: #154a2d;
+            --today-text: #51cf66;
+            --normal: #2d2d2d;
+            --normal-text: #a0a0a0;
+            --completed: #1a2d1a;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background-color: var(--bg-secondary);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 300;
+            color: var(--text-primary);
+            letter-spacing: 2px;
+        }
+
+        .current-time {
+            font-size: 18px;
+            color: var(--text-secondary);
+            font-family: 'Courier New', monospace;
+            background-color: var(--bg-tertiary);
+            padding: 8px 16px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+        }
+
+        .add-task-form {
+            background-color: var(--bg-secondary);
+            padding: 24px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            border: 1px solid var(--border-color);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .form-group {
+            margin-bottom: 0;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 14px;
+            background-color: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        .form-group input[type="datetime-local"] {
+            color-scheme: dark;
+        }
+
+        .form-group input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            cursor: pointer;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .btn-primary {
+            background-color: var(--accent);
+            color: var(--text-primary);
+            width: 100%;
+            margin-top: 8px;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .btn-delete {
+            background-color: transparent;
+            color: var(--overdue-text);
+            border: 1px solid var(--overdue-text);
+            padding: 6px 12px;
+            font-size: 12px;
+            transition: all 0.3s;
+        }
+
+        .btn-delete:hover {
+            background-color: var(--overdue);
+            color: #ff8888;
+        }
+
+        .btn-toggle {
+            background-color: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            padding: 6px 12px;
+            font-size: 12px;
+            margin-right: 8px;
+            transition: all 0.3s;
+        }
+
+        .btn-toggle:hover {
+            background-color: var(--accent);
+        }
+
+        .btn-restore {
+            background-color: var(--today);
+            color: var(--today-text);
+            border: 1px solid var(--today-text);
+            padding: 6px 12px;
+            font-size: 12px;
+            margin-right: 8px;
+            transition: all 0.3s;
+        }
+
+        .btn-restore:hover {
+            background-color: var(--today-text);
+            color: var(--bg-primary);
+        }
+
+        .tasks-list {
+            display: grid;
+            gap: 12px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .empty-state-text {
+            font-size: 16px;
+            opacity: 0.7;
+        }
+
+        .task-card {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 16px;
+            transition: transform 0.2s, border-color 0.3s, opacity 0.3s;
+        }
+
+        .task-card:hover {
+            transform: translateX(4px);
+        }
+
+        .task-card.overdue {
+            border-left: 4px solid var(--overdue-text);
+            background-color: #2d1a1a;
+        }
+
+        .task-card.critical {
+            border-left: 4px solid var(--critical-text);
+            background-color: #2d241a;
+        }
+
+        .task-card.warning {
+            border-left: 4px solid var(--warning-text);
+            background-color: #2d2d1a;
+        }
+
+        .task-card.today {
+            border-left: 4px solid var(--today-text);
+            background-color: #1a2d22;
+        }
+
+        .task-card.normal {
+            border-left: 4px solid var(--normal-text);
+        }
+
+        .task-card.completed {
+            opacity: 0.5;
+            background-color: var(--completed);
+            border-left: 4px solid #2d4a2d;
+        }
+
+        .task-card.completed .task-title {
+            text-decoration: line-through;
+            color: var(--text-secondary);
+        }
+
+        .task-card.completed:hover {
+            opacity: 0.7;
+        }
+
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .task-title {
+            font-size: 18px;
+            font-weight: 500;
+        }
+
+        .task-status {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+        }
+
+        .status-overdue {
+            background-color: var(--overdue);
+            color: var(--overdue-text);
+        }
+
+        .status-critical {
+            background-color: var(--critical);
+            color: var(--critical-text);
+        }
+
+        .status-warning {
+            background-color: var(--warning);
+            color: var(--warning-text);
+        }
+
+        .status-today {
+            background-color: var(--today);
+            color: var(--today-text);
+        }
+
+        .status-normal {
+            background-color: var(--normal);
+            color: var(--normal-text);
+        }
+
+        .status-completed {
+            background-color: var(--completed);
+            color: var(--today-text);
+        }
+
+        .task-description {
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .task-deadline {
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-family: 'Courier New', monospace;
+        }
+
+        .task-actions {
+            margin-top: 12px;
+            display: flex;
+            align-items: center;
+        }
+
+        .section-divider {
+            color: var(--text-secondary);
+            font-size: 12px;
+            padding: 8px 0;
+            margin-top: 16px;
+            border-top: 1px solid var(--border-color);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+                .tasks-list {
+            display: grid;
+            gap: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .task-card {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 16px;
+            transition: transform 0.2s, border-color 0.3s, opacity 0.3s, order 0.5s ease;
+            animation: fadeSlide 0.5s ease;
+        }
+
+        @keyframes fadeSlide {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>TASK TRACKER</h1>
+        <div class="current-time" id="currentTime">
+            Загрузка времени...
+        </div>
+    </div>
+
+    <div class="add-task-form">
+        <h3 style="margin-bottom: 16px; color: var(--text-secondary);">ДОБАВИТЬ ЗАДАЧУ</h3>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Название</label>
+                <input type="text" id="titleInput" placeholder="Введите название задачи">
+            </div>
+            <div class="form-group">
+                <label>Дедлайн</label>
+                <input type="datetime-local" id="deadlineInput">
+            </div>
+        </div>
+        <div class="form-group full-width">
+            <label>Описание</label>
+            <textarea id="descInput" placeholder="Описание задачи (необязательно)"></textarea>
+        </div>
+        <button class="btn btn-primary" onclick="addTask()">ДОБАВИТЬ ЗАДАЧУ</button>
+    </div>
+
+    <div id="tasksList" class="tasks-list">
+        <div class="empty-state">
+            <div class="empty-state-icon">📋</div>
+            <div class="empty-state-text">Нет задач</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function setDefaultDeadline() {
+        const now = new Date();
+        now.setHours(now.getHours() + 1);
+
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+
+        document.getElementById('deadlineInput').value =
+            `${year}-${month}-${day}T${hours}:${minutes}`;
+    }
+
+    async function updateTime() {
+        try {
+            const response = await fetch('/api/time');
+            const data = await response.json();
+            document.getElementById('currentTime').textContent =
+                'Текущее время: ' + data.currentTime;
+        } catch (error) {
+            console.error('Ошибка обновления времени:', error);
+        }
+    }
+
+    async function loadTasks() {
+        try {
+            const response = await fetch('/api/tasks');
+            const tasks = await response.json();
+            renderTasks(tasks);
+        } catch (error) {
+            console.error('Ошибка загрузки задач:', error);
+            document.getElementById('tasksList').innerHTML =
+                '<div class="empty-state"><div class="empty-state-text">Ошибка загрузки задач</div></div>';
+        }
+    }
+
+    function renderTasks(tasks) {
+        const container = document.getElementById('tasksList');
+
+        if (tasks.length === 0) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-state-icon">📋</div>
+                    <div class="empty-state-text">Нет задач</div>
+                </div>`;
+            return;
+        }
+
+        const activeTasks = tasks.filter(t => !t.completed);
+        const completedTasks = tasks.filter(t => t.completed);
+
+        let html = '';
+
+        activeTasks.forEach(task => {
+            html += createTaskCard(task);
+        });
+
+        if (completedTasks.length > 0) {
+            html += `<div class="section-divider">Выполненные задачи (${completedTasks.length})</div>`;
+
+            completedTasks.forEach(task => {
+                html += createTaskCard(task);
+            });
+        }
+
+        container.innerHTML = html;
+    }
+
+                            function createTaskCard(task) {
+            const hoursLeft = task.deadlineStatus.hoursLeft;
+            const secondsLeft = task.deadlineStatus.secondsLeft;
+            let timeInfo = '';
+
+            if (task.completed) {
+                timeInfo = 'Задача выполнена';
+            } else if (secondsLeft < 0) {
+                // Просрочено
+                const absSeconds = Math.abs(secondsLeft);
+                const absMinutes = Math.floor(absSeconds / 60);
+                const absHours = Math.floor(absSeconds / 3600);
+                const absDays = Math.floor(absSeconds / 86400);
+
+                if (absMinutes < 1) {
+                    timeInfo = `Просрочено только что`;
+                } else if (absMinutes < 60) {
+                    timeInfo = `Просрочено на ${absMinutes} мин.`;
+                } else if (absHours < 24) {
+                    timeInfo = `Просрочено на ${absHours} ч.`;
+                } else {
+                    timeInfo = `Просрочено на ${absDays} дн.`;
+                }
+            } else if (secondsLeft == 0) {
+                timeInfo = 'Дедлайн сейчас!';
+            } else if (secondsLeft < 60) {
+                timeInfo = `Осталось меньше минуты!`;
+            } else if (secondsLeft < 3600) {
+                const minutes = Math.floor(secondsLeft / 60);
+                timeInfo = `Осталось: ${minutes} мин.`;
+            } else if (secondsLeft < 86400) {
+                timeInfo = `Осталось: ${hoursLeft} ч.`;
+            } else {
+                const days = Math.floor(secondsLeft / 86400);
+                timeInfo = `Осталось: ${days} дн.`;
+            }
+
+            return `
+                <div class="task-card ${task.deadlineStatus.urgencyClass} ${task.completed ? 'completed' : ''}">
+                    <div class="task-header">
+                        <span class="task-title">${escapeHtml(task.title)}</span>
+                        <span class="task-status status-${task.completed ? 'completed' : task.deadlineStatus.urgencyClass}">
+                            ${task.completed ? 'ВЫПОЛНЕНО' : task.deadlineStatus.message}
+                        </span>
+                    </div>
+                    ${task.description ? `<div class="task-description">${escapeHtml(task.description)}</div>` : ''}
+                    <div class="task-deadline">
+                        Дедлайн: ${task.deadline} | ${timeInfo}
+                    </div>
+                    <div class="task-actions">
+                        ${task.completed ?
+                            `<button class="btn btn-restore" onclick="toggleTask(${task.id})">
+                                ВОССТАНОВИТЬ
+                            </button>` :
+                            `<button class="btn btn-toggle" onclick="toggleTask(${task.id})">
+                                ВЫПОЛНЕНО
+                            </button>`
+                        }
+                        <button class="btn btn-delete" onclick="deleteTask(${task.id})">
+                            УДАЛИТЬ
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+    function escapeHtml(text) {
+        const map = {
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#039;'
+        };
+        return text.replace(/[&<>"']/g, m => map[m]);
+    }
+
+    async function addTask() {
+        const title = document.getElementById('titleInput').value.trim();
+        const description = document.getElementById('descInput').value.trim();
+        const deadlineLocal = document.getElementById('deadlineInput').value;
+
+        if (!title) {
+            alert('Введите название задачи');
+            return;
+        }
+
+        if (!deadlineLocal) {
+            alert('Выберите дату и время дедлайна');
+            return;
+        }
+
+        // Отправляем как есть - бэкенд сам разберется с форматом
+        const deadline = deadlineLocal;
+
+        try {
+            const response = await fetch('/api/tasks', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({title, description, deadline})
+            });
+
+            if (response.ok) {
+                document.getElementById('titleInput').value = '';
+                document.getElementById('descInput').value = '';
+                setDefaultDeadline();
+                loadTasks();
+            } else {
+                const error = await response.text();
+                alert('Ошибка: ' + error);
+            }
+        } catch (error) {
+            console.error('Ошибка добавления задачи:', error);
+            alert('Ошибка при добавлении задачи');
+        }
+    }
+
+    async function toggleTask(id) {
+        try {
+            await fetch(`/api/tasks/${id}/toggle`, {method: 'POST'});
+            loadTasks();
+        } catch (error) {
+            console.error('Ошибка переключения задачи:', error);
+        }
+    }
+
+    async function deleteTask(id) {
+        if (!confirm('Удалить задачу?')) return;
+
+        try {
+            await fetch(`/api/tasks/${id}`, {method: 'DELETE'});
+            loadTasks();
+        } catch (error) {
+            console.error('Ошибка удаления задачи:', error);
+        }
+    }
+
+    setDefaultDeadline();
+    loadTasks();
+    updateTime();
+
+            // Обновляем время каждую секунду для точности
+    setInterval(() => {
+        updateTime();
+    }, 1000);
+
+        // Обновляем список задач каждые 5 секунд для актуализации статусов
+    setInterval(() => {
+        loadTasks();
+    }, 5000);
+
+    document.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') {
+            e.preventDefault();
+            addTask();
+        }
+    });
+</script>
+</body>
+</html>
